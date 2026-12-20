@@ -1,12 +1,12 @@
 # Automated Order Verification System
 
-**[Try the live browser demo](https://rithik-automation-lab.onrender.com/orders.html)** · [Portfolio](https://rithikjangid.github.io/) · [Combined deployment source](https://github.com/rithikjangid/automation-lab)
+**[Try the live browser demo](https://rithikjangid.github.io/automation-lab/orders.html)** · [Portfolio](https://rithikjangid.github.io/) · [Combined deployment source](https://github.com/rithikjangid/automation-lab)
 
-No installation is required for the hosted demo. Render’s free service may take a minute to wake up. Use fictional sample data only; the hosted SQLite data is not durable across restarts.
+No installation is required for the hosted demo. The browser downloads Python packages on first use. Use fictional sample data only; the hosted SQLite data is not durable across restarts.
 
 A shop charges ₹40 for delivery on a ₹500 order. The order webhook arrives twice. This demo flags the overcharge and keeps a single review record, even when the requests arrive together.
 
-![Browser demo showing an incorrect delivery charge](demo.png)
+![Latest browser demo](https://raw.githubusercontent.com/rithikjangid/automation-lab/portfolio-previews/captures/orders.jpg)
 
 ## Run locally
 
@@ -78,3 +78,8 @@ This is a local learning project using sample data and explicit business rules. 
 ## Practice
 
 Read `verify()` in [app.py](app.py). Predict the result for a ₹499.99 basket with a ₹40 fee, then try ₹500. Find the matching test in [test_orders.py](test_orders.py). Explain why checking for an existing row before inserting would be risky with two simultaneous requests.
+
+
+## Publishing updates
+
+Edit `app.py` for Python, `index.html` for the page and its hero summary, and `project.js` or `project.css` for interactions and styling. Push to `main`. Automation Lab checks for changes every 30 minutes and refreshes the demo and portfolio after validation. Keep the standalone markers, API paths and demo selectors intact. New dependencies or files require a matching update to the lab importer. Documentation and tests stay in this repository.

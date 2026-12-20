@@ -73,3 +73,18 @@ def create_app(database: str) -> FastAPI:
 
 
 app = create_app(os.environ.get("ORDER_DB", "orders.sqlite3"))
+
+# Standalone web assets
+@app.get("/project.css", include_in_schema=False)
+def styles():
+    return FileResponse(Path(__file__).with_name("project.css"))
+
+
+@app.get("/project.js", include_in_schema=False)
+def script():
+    return FileResponse(Path(__file__).with_name("project.js"))
+
+
+@app.get("/order-workflow.json", include_in_schema=False)
+def workflow_download():
+    return FileResponse(Path(__file__).with_name("order-workflow.json"))
