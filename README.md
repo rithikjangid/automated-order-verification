@@ -1,5 +1,9 @@
 # Automated Order Verification System
 
+**[Try the live browser demo](https://rithik-automation-lab.onrender.com/orders.html)** · [Portfolio](https://rithikjangid.github.io/) · [Combined deployment source](https://github.com/rithikjangid/automation-lab)
+
+No installation is required for the hosted demo. Render’s free service may take a minute to wake up. Use fictional sample data only; the hosted SQLite data is not durable across restarts.
+
 A shop charges ₹40 for delivery on a ₹500 order. The order webhook arrives twice. This demo flags the overcharge and keeps a single review record, even when the requests arrive together.
 
 ![Browser demo showing an incorrect delivery charge](demo.png)
