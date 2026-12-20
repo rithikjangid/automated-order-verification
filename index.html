@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Order verification · Rithik Jangid</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fb;color:#17213a;font:16px/1.5 system-ui,sans-serif}
+main{width:min(960px,92%);margin:6vh auto}header,footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{font-size:14px;font-weight:650}b{color:#254bce}a{color:#284cc1}h1{font-size:clamp(32px,6vw,54px);letter-spacing:-.055em;margin:48px 0 0}
+p{margin:6px 0 24px;color:#53607a}article{display:grid;grid-template-columns:1.1fr 1fr;box-shadow:0 12px 40px #10224f0c;border-radius:20px;overflow:hidden;background:white}
+form,section{padding:clamp(20px,4vw,38px)}section{background:#122140;color:white}section p{color:#c3d2ef}h2{margin:0 0 16px;letter-spacing:-.03em}
+label{display:block;font-size:14px;font-weight:600;margin:14px 0}input,select,button{display:block;font:inherit;padding:12px;border:1px solid #cbd3e3;border-radius:9px;width:100%;margin-top:6px;background:white;color:inherit}
+button{cursor:pointer;font-weight:650}button[type=submit]{background:#244fe4;color:white;border:0;margin-top:24px}
+button:disabled{opacity:.6}small{color:#9eb9fc;font-weight:700;letter-spacing:.12em}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#cfdbff;font-size:14px}
+#verdict{margin:18px 0 8px;font-size:28px}footer{margin:20px 0;font-size:14px;color:#56627b}
+@media(max-width:680px){article{grid-template-columns:1fr}main{margin:24px auto}h1{margin-top:28px}}
+</style>
+<main>
+<header><b>RJ &nbsp; / &nbsp; Workflow demos</b><a href="/docs">API documentation ↗</a></header>
+<h1>Order verification</h1>
+<p>Delivery costs ₹40 below ₹500. Orders of ₹500 or more and cancelled orders ship free.</p>
+<article>
+<form id="order">
+<h2>Check an order</h2>
+<label>Order ID<input name="order_id" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,39}" required maxlength="40"></label>
+<label>Status<select name="status"><option value="paid">Paid</option><option value="cancelled">Cancelled</option></select></label>
+<label>Basket total (₹)<input name="subtotal" type="number" min="0" max="1000000" step=".01" value="500" required></label>
+<label>Delivery charged (₹)<input name="delivery" type="number" min="0" max="1000000" step=".01" value="40" required></label>
+<button type="submit">Verify order →</button>
+<button type="button" id="fresh">Generate new ID</button>
+</form>
+<section aria-live="polite">
+<small>VERIFICATION RESULT</small>
+<h2 id="verdict">Ready to check</h2>
+<p id="detail">Try the sample order. Then submit it again to see how a duplicate is handled.</p>
+<pre id="raw"></pre>
+</section></article>
+<footer>Rithik Jangid · Local demo <span>Sample orders only. No payments are processed.</span></footer>
+</main>
+<script>
+const form=document.querySelector('#order'), verdict=document.querySelector('#verdict'),
+ detail=document.querySelector('#detail'), raw=document.querySelector('#raw');
+const fresh=document.querySelector('#fresh'), submit=form.querySelector('[type=submit]');
+const money=n=>'₹'+(Math.abs(n)/100).toFixed(2);
+fresh.onclick=()=>{
+ form.elements.order_id.value='RJ-'+crypto.randomUUID().slice(0,8).toUpperCase();
+ verdict.textContent='Ready to check';detail.textContent='New ID generated. Check the amounts before submitting.';raw.textContent='';
+};
+form.elements.order_id.value='RJ-'+crypto.randomUUID().slice(0,8).toUpperCase();
+form.onsubmit=async e=>{
+ e.preventDefault();
+ const values=Object.fromEntries(new FormData(form));
+ const payload={order_id:values.order_id,status:values.status,subtotal_paise:Math.round(Number(values.subtotal)*100),delivery_paise:Math.round(Number(values.delivery)*100)};
+ submit.disabled=fresh.disabled=true;
+ try{
+  const response=await fetch('/webhook/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const data=await response.json();
+  raw.textContent=JSON.stringify(data,null,2);
+  if(!response.ok){
+   verdict.textContent=response.status===409?'Conflicting order':'Invalid order';
+   detail.textContent=response.status===409?'This ID has different saved details. Check the original order before continuing.':'Check your inputs and retry.';return;
+  }
+  verdict.textContent=data.duplicate?'Duplicate ignored':data.decision==='review'?'Review required':'Verified';
+  detail.textContent='Expected '+money(data.expected_paise)+'. '+(data.difference_paise===0?'Correct delivery fee.':(data.difference_paise>0?'Overcharged':'Undercharged')+' by '+money(data.difference_paise)+'.');
+ }catch{verdict.textContent='Unable to verify';detail.textContent='Check the local server and retry.';raw.textContent=''}
+ finally{submit.disabled=fresh.disabled=false}
+};
+</script>
+</html>
