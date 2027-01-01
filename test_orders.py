@@ -6,8 +6,10 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from app import create_app
+from app import ApiGuard, create_app
 
+TOKEN = "test-only-token"
+HEADERS = {"Authorization": "Bearer " + TOKEN}
 SAMPLE = dict(order_id="RJ-101", status="paid", subtotal_paise=50000, delivery_paise=0)
 
 
@@ -16,7 +18,7 @@ class OrderTests(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.db = str(Path(folder.name) / "test.sqlite3")
-        self.client = TestClient(create_app(self.db))
+        self.client = TestClient(create_app(self.db, access_token=TOKEN), headers=HEADERS)
         self.addCleanup(self.client.close)
 
     def send(self, **changes):
@@ -52,9 +54,23 @@ class OrderTests(unittest.TestCase):
     def test_conflict_preserves_original_across_restarts(self):
         first = self.send().json()
         self.assertEqual(self.send(delivery_paise=50).status_code, 409)
-        with TestClient(create_app(self.db)) as restarted:
+        with TestClient(create_app(self.db, access_token=TOKEN), headers=HEADERS) as restarted:
             retry = restarted.post("/webhook/orders", json=SAMPLE).json()
         self.assertEqual(retry, {**first, "duplicate": True})
+
+    def test_security(self):
+        with TestClient(create_app(self.db, access_token=TOKEN)) as anonymous:
+            self.assertEqual(anonymous.post("/webhook/orders", json=SAMPLE).status_code, 401)
+        with TestClient(create_app(self.db, access_token="")) as unconfigured:
+            self.assertEqual(unconfigured.post("/webhook/orders", json=SAMPLE).status_code, 503)
+        self.assertEqual(self.client.post("/webhook/orders", json=SAMPLE, headers={"Origin": "https://untrusted.example"}).status_code, 403)
+        self.assertEqual(self.client.post("/webhook/orders", content="x" * 17000, headers={"Content-Type": "application/json"}).status_code, 413)
+        self.assertEqual(self.client.post("/webhook/orders", content="x", headers={"Content-Type": "text/plain"}).status_code, 415)
+        self.assertEqual(self.send(order_id="<invalid>").status_code, 422)
+        guard = ApiGuard(None, "/sample", limit=2)
+        self.assertTrue(guard.allow("127.0.0.1"))
+        self.assertTrue(guard.allow("127.0.0.1"))
+        self.assertFalse(guard.allow("127.0.0.1"))
 
     def test_concurrent_retries(self):
         with ThreadPoolExecutor(6) as pool:
